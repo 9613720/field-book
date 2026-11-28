@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,3 +33,12 @@ jobs:
         with:
           name: field-book-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      # פרסום ה-APK כקובץ להורדה ישירה (Release)
+      - run: cp build/app/outputs/flutter-apk/app-release.apk field-book.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: פנקס שדה v0.1.${{ github.run_number }}
+          files: field-book.apk
+          make_latest: true
