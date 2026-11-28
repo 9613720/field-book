@@ -1,0 +1,49 @@
+name: Build Web (iPhone)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      # יוצר את תיקיית web/ (לא דורס קבצים קיימים)
+      - run: flutter create --platforms=web --org il.fieldbook --project-name field_book .
+
+      # שם בעברית לאייקון במסך הבית של האייפון
+      - name: Set app name
+        run: |
+          python3 - <<'EOF'
+          import json, re
+          m = json.load(open('web/manifest.json', encoding='utf-8'))
+          m['name'] = 'פנקס שדה'
+          m['short_name'] = 'פנקס שדה'
+          m['background_color'] = '#2E6B4F'
+          m['theme_color'] = '#2E6B4F'
+          json.dump(m, open('web/manifest.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          h = open('web/index.html', encoding='utf-8').read()
+          h = re.sub(r'<title>.*?</title>', '<title>פנקס שדה</title>', h)
+          h = re.sub(r'(apple-mobile-web-app-title" content=")[^"]*', r'\1פנקס שדה', h)
+          if 'apple-mobile-web-app-capable' not in h:
+              h = h.replace('</head>', '  <meta name="apple-mobile-web-app-capable" content="yes">\n</head>')
+          open('web/index.html', 'w', encoding='utf-8').write(h)
+          EOF
+
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /field-book/
+
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: build/web
+          publish_branch: gh-pages
