@@ -88,30 +88,31 @@ class SketchPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
 
-    for (final s in strokes) {
-      if (s.points.isEmpty) continue;
-      if (s.points.length == 1) {
-        canvas.drawCircle(
-          s.points.first,
-          s.width / 2,
-          Paint()..color = s.color,
-        );
-        continue;
-      }
-      final paint = Paint()
-        ..color = s.color
-        ..strokeWidth = s.width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke;
-      final path = Path()..moveTo(s.points.first.dx, s.points.first.dy);
-      for (final p in s.points.skip(1)) {
-        path.lineTo(p.dx, p.dy);
-      }
-      canvas.drawPath(path, paint);
-    }
+    paintStrokes(canvas, strokes);
   }
 
   @override
   bool shouldRepaint(covariant SketchPainter oldDelegate) => true;
+}
+
+/// מצייר רשימת קווים על canvas (משמש גם למסך וגם לייצוא תמונה).
+void paintStrokes(Canvas canvas, List<Stroke> strokes) {
+  for (final s in strokes) {
+    if (s.points.isEmpty) continue;
+    if (s.points.length == 1) {
+      canvas.drawCircle(s.points.first, s.width / 2, Paint()..color = s.color);
+      continue;
+    }
+    final paint = Paint()
+      ..color = s.color
+      ..strokeWidth = s.width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    final path = Path()..moveTo(s.points.first.dx, s.points.first.dy);
+    for (final p in s.points.skip(1)) {
+      path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(path, paint);
+  }
 }
